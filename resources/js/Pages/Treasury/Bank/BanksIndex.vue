@@ -14,6 +14,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import InputError from '@/Components/InputError.vue';
 import L from 'leaflet';
 
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+
 toastService();
 
 const props = defineProps({
@@ -497,11 +501,11 @@ const viewOnMap = async (data, event) => {
 
     await nextTick();
 
-    const isProduction = import.meta.env.VITE_APP_ENV === 'production';
-
-    L.Icon.Default.imagePath = isProduction 
-        ? '/images/'
-        : 'http://[::1]:3000/node_modules/leaflet/dist/images/';
+    L.Icon.Default.mergeOptions({
+        iconRetinaUrl: markerIcon2x,
+        iconUrl: markerIcon,
+        shadowUrl: markerShadow,
+    });
 
     const map = L.map('map').setView([data.latitude, data.longitude], 16);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
