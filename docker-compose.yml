@@ -1,0 +1,163 @@
+
+services:
+
+  # ========================================
+  # COMPOSER (herramienta auxiliar)
+  # ========================================
+  composer:
+    image: laravelsail/php82-composer:latest
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    entrypoint: ["composer"]
+    profiles:
+      - tools
+
+  # ========================================
+  # APLICACIÓN LARAVEL
+  # ========================================
+  app:
+    image: sit-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+      args:
+        VITE_REVERB_APP_KEY: ${VITE_REVERB_APP_KEY:-local-reverb-key}
+        VITE_REVERB_HOST: ${VITE_REVERB_HOST:-localhost}
+        VITE_REVERB_PORT: ${VITE_REVERB_PORT:-8081}
+        VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-http}
+
+    restart: unless-stopped
+
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8080
+
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-sit}
+      DB_USERNAME: ${DB_USERNAME:-sit_user}
+      DB_PASSWORD: ${DB_PASSWORD:-sit_password}
+
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+
+      REVERB_HOST: reverb
+      REVERB_PORT: 8081
+      REVERB_SCHEME: http
+
+    ports:
+      - "8080:80"
+
+    volumes:
+      - type: bind
+        source: ./.env
+        target: /var/www/html/.env
+      - type: volume
+        source: storage_data
+        target: /var/www/html/storage
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - sit
+
+  # ========================================
+  # MYSQL
+  # ========================================
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-sit}
+      MYSQL_USER: ${DB_USERNAME:-sit_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sit_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - sit
+
+  # ========================================
+  # LARAVEL REVERB
+  # ========================================
+  reverb:
+    image: sit-app:local
+
+    command:
+      - php
+      - artisan
+      - reverb:start
+      - --host=0.0.0.0
+      - --port=8081
+
+    restart: unless-stopped
+
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-sit}
+      DB_USERNAME: ${DB_USERNAME:-sit_user}
+      DB_PASSWORD: ${DB_PASSWORD:-sit_password}
+
+      REVERB_HOST: reverb
+      REVERB_PORT: 8081
+      REVERB_SCHEME: http
+      REVERB_SERVER_HOST: 0.0.0.0
+      REVERB_SERVER_PORT: 8081
+
+    volumes:
+      - type: bind
+        source: ./.env
+        target: /var/www/html/.env
+
+    ports:
+      - "8081:8081"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    networks:
+      - sit
+
+  # ========================================
+  # MAILPIT
+  # ========================================
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+
+    ports:
+      - "8025:8025"
+
+    networks:
+      - sit
+
+volumes:
+  mysql_data:
+  storage_data:
+
+networks:
+  sit:
+    driver: bridge

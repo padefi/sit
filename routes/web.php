@@ -11,7 +11,7 @@ use App\Http\Controllers\Treasury\Voucher\VoucherExpenseController;
 use App\Http\Controllers\Treasury\Bank\BankController;
 use App\Http\Controllers\Treasury\Bank\BankAccountController;
 use App\Http\Controllers\Treasury\Voucher\VoucherTypeController;
-use App\Http\Controllers\Treasury\supplier\SupplierController;
+use App\Http\Controllers\Treasury\Supplier\SupplierController;
 use App\Http\Controllers\Treasury\Taxes\SocialSecurityTaxWithholdingController;
 use App\Http\Controllers\Treasury\Taxes\VatTaxWithholdingController;
 use App\Http\Controllers\Treasury\TreasuryVoucher\DailyTransactionController;
